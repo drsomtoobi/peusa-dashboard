@@ -5,7 +5,7 @@ import {
   DollarSign,
   Activity,
   Bell,
-  Brain,
+  Scale,
 } from 'lucide-react'
 
 const nav = [
@@ -16,99 +16,141 @@ const nav = [
   { to: '/notifications', label: 'Notifications', icon: Bell },
 ]
 
+const NAVY = '#1E3A5F'
+
 export default function Layout() {
   return (
-    <div className="flex h-screen overflow-hidden" style={{ background: '#F4F7FB' }}>
+    <div style={{ display: 'flex', height: '100vh', overflow: 'hidden', background: '#F9FAFB' }}>
       {/* Sidebar */}
-      <aside className="w-60 flex-shrink-0 flex flex-col relative" style={{
-        background: 'linear-gradient(180deg, #0F1E3C 0%, #1B2A4A 100%)',
-        boxShadow: '4px 0 24px rgba(0,0,0,0.15)'
+      <aside style={{
+        width: 232,
+        flexShrink: 0,
+        display: 'flex',
+        flexDirection: 'column',
+        background: NAVY,
+        boxShadow: '2px 0 16px rgba(0,0,0,0.12)',
+        zIndex: 10,
       }}>
         {/* Logo */}
-        <div className="px-5 py-6">
-          <div className="flex items-center gap-3 mb-1">
-            <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
-              style={{ background: 'linear-gradient(135deg, #00B48C, #00D4A8)', boxShadow: '0 2px 8px rgba(0,180,140,0.4)' }}>
-              <Brain size={17} className="text-white" />
+        <div style={{ padding: '22px 20px 18px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div style={{
+              width: 36, height: 36, borderRadius: 8,
+              background: 'white',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              flexShrink: 0,
+            }}>
+              <Scale size={17} style={{ color: NAVY }} />
             </div>
             <div>
-              <div className="text-white font-bold text-sm tracking-wide">PEUSA</div>
-              <div className="text-white/40 text-xs">Case Management</div>
+              <div style={{ color: 'white', fontWeight: 700, fontSize: 13, letterSpacing: '0.02em', lineHeight: 1.2 }}>
+                PEUSA
+              </div>
+              <div style={{ color: 'rgba(255,255,255,0.45)', fontSize: 10.5, marginTop: 1, lineHeight: 1.2 }}>
+                Case Management
+              </div>
             </div>
           </div>
         </div>
 
         {/* Divider */}
-        <div className="mx-5 mb-4" style={{ height: '1px', background: 'rgba(255,255,255,0.07)' }} />
+        <div style={{ height: 1, background: 'rgba(255,255,255,0.1)', margin: '0 16px 12px' }} />
+
+        {/* Nav label */}
+        <div style={{ padding: '0 20px 6px', fontSize: 10, fontWeight: 700, color: 'rgba(255,255,255,0.3)', textTransform: 'uppercase', letterSpacing: '0.1em' }}>
+          Menu
+        </div>
 
         {/* Nav */}
-        <nav className="flex-1 px-3 space-y-0.5">
-          <p className="text-white/25 text-xs font-semibold uppercase tracking-widest px-3 mb-2">Navigation</p>
+        <nav style={{ flex: 1, padding: '0 10px', display: 'flex', flexDirection: 'column', gap: 2 }}>
           {nav.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
               end={to === '/'}
-              className={({ isActive }) =>
-                `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-150 ${
-                  isActive
-                    ? 'text-white font-semibold'
-                    : 'text-white/50 hover:text-white/90 hover:bg-white/5'
-                }`
-              }
-              style={({ isActive }) => isActive ? {
-                background: 'linear-gradient(135deg, rgba(0,180,140,0.25), rgba(0,180,140,0.1))',
-                boxShadow: 'inset 0 0 0 1px rgba(0,180,140,0.3)'
-              } : {}}
+              style={({ isActive }) => ({
+                display: 'flex',
+                alignItems: 'center',
+                gap: 10,
+                padding: '9px 12px',
+                borderRadius: 8,
+                fontSize: 13.5,
+                fontWeight: isActive ? 600 : 400,
+                color: isActive ? 'white' : 'rgba(255,255,255,0.55)',
+                textDecoration: 'none',
+                background: isActive ? 'rgba(255,255,255,0.12)' : 'transparent',
+                transition: 'all 0.15s',
+                borderLeft: isActive ? '3px solid rgba(255,255,255,0.8)' : '3px solid transparent',
+              })}
+              onMouseEnter={e => {
+                const el = e.currentTarget as HTMLElement
+                if (!el.style.background.includes('0.12')) {
+                  el.style.background = 'rgba(255,255,255,0.06)'
+                  el.style.color = 'rgba(255,255,255,0.85)'
+                }
+              }}
+              onMouseLeave={e => {
+                const el = e.currentTarget as HTMLElement
+                if (!el.style.background.includes('0.12')) {
+                  el.style.background = 'transparent'
+                  el.style.color = 'rgba(255,255,255,0.55)'
+                }
+              }}
             >
-              {({ isActive }) => (
-                <>
-                  <span className={`flex-shrink-0 ${isActive ? 'text-teal-400' : ''}`}>
-                    <Icon size={15} />
-                  </span>
-                  {label}
-                  {isActive && (
-                    <span className="ml-auto w-1.5 h-1.5 rounded-full bg-teal-400 flex-shrink-0" />
-                  )}
-                </>
-              )}
+              <Icon size={15} style={{ flexShrink: 0 }} />
+              {label}
             </NavLink>
           ))}
         </nav>
 
-        {/* Footer */}
-        <div className="p-4 mx-3 mb-4 rounded-xl" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}>
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
-              style={{ background: 'linear-gradient(135deg, #00B48C, #00D4A8)' }}>
-              <span className="text-white text-xs font-bold">SO</span>
+        {/* User */}
+        <div style={{
+          margin: '12px 10px',
+          padding: '11px 12px',
+          borderRadius: 8,
+          background: 'rgba(255,255,255,0.07)',
+          border: '1px solid rgba(255,255,255,0.1)',
+          display: 'flex',
+          alignItems: 'center',
+          gap: 10,
+        }}>
+          <div style={{
+            width: 30, height: 30, borderRadius: 6,
+            background: 'white',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            flexShrink: 0,
+          }}>
+            <span style={{ fontSize: 10.5, fontWeight: 800, color: NAVY }}>SO</span>
+          </div>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontSize: 12.5, fontWeight: 600, color: 'white', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              Dr. Somto Obi
             </div>
-            <div className="min-w-0">
-              <div className="text-white text-xs font-semibold truncate">Dr. Somto Obi</div>
-              <div className="text-white/35 text-xs">Administrator</div>
-            </div>
+            <div style={{ fontSize: 10.5, color: 'rgba(255,255,255,0.35)', marginTop: 1 }}>Administrator</div>
           </div>
         </div>
       </aside>
 
-      {/* Main content */}
-      <main className="flex-1 overflow-y-auto">
-        {/* Top bar */}
-        <div className="sticky top-0 z-10 px-6 py-3 flex items-center justify-between"
-          style={{
-            background: 'rgba(244,247,251,0.85)',
-            backdropFilter: 'blur(12px)',
-            borderBottom: '1px solid rgba(0,0,0,0.06)'
-          }}>
-          <div className="text-xs text-slate-400 font-medium">
+      {/* Main */}
+      <main style={{ flex: 1, overflow: 'auto', display: 'flex', flexDirection: 'column' }}>
+        {/* Topbar */}
+        <div style={{
+          position: 'sticky', top: 0, zIndex: 9,
+          padding: '10px 28px',
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          background: 'rgba(249,250,251,0.92)',
+          backdropFilter: 'blur(10px)',
+          borderBottom: '1px solid #E5E7EB',
+        }}>
+          <span style={{ fontSize: 12, color: '#9CA3AF', fontWeight: 500 }}>
             Psychiatric Evaluations USA · Case Management System
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-2 h-2 rounded-full bg-teal-400 animate-pulse" />
-            <span className="text-xs text-slate-400">Live</span>
+          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <div style={{ width: 7, height: 7, borderRadius: '50%', background: '#22C55E' }} />
+            <span style={{ fontSize: 11.5, color: '#6B7280', fontWeight: 500 }}>Live</span>
           </div>
         </div>
-        <div className="page-enter">
+        <div className="page-enter" style={{ flex: 1 }}>
           <Outlet />
         </div>
       </main>

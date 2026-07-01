@@ -1,39 +1,52 @@
-import type { CaseStatus } from '../types'
+type AnyStatus = string
 
-type AnyStatus = CaseStatus | 'Unpaid' | 'Paid' | 'Overdue' | 'Disputed' | 'Pending' | 'In Progress' | 'Completed' | string
-
-const CONFIG: Record<string, { bg: string; text: string; dot: string; label: string }> = {
-  'Received':   { bg: 'rgba(148,163,184,0.12)', text: '#64748B', dot: '#94A3B8', label: 'Received' },
-  'Validated':  { bg: 'rgba(99,102,241,0.1)',   text: '#6366F1', dot: '#818CF8', label: 'Validated' },
-  'Assigned':   { bg: 'rgba(59,130,246,0.1)',   text: '#3B82F6', dot: '#60A5FA', label: 'Assigned' },
-  'In Review':  { bg: 'rgba(245,158,11,0.1)',   text: '#D97706', dot: '#F59E0B', label: 'In Review' },
-  'QA Pending': { bg: 'rgba(249,115,22,0.1)',   text: '#EA580C', dot: '#FB923C', label: 'QA Pending' },
-  'QA Passed':  { bg: 'rgba(16,185,129,0.1)',   text: '#059669', dot: '#34D399', label: 'QA Passed' },
-  'Delivered':  { bg: 'rgba(0,180,140,0.1)',    text: '#00907A', dot: '#00B48C', label: 'Delivered' },
-  'Billed':     { bg: 'rgba(139,92,246,0.1)',   text: '#7C3AED', dot: '#A78BFA', label: 'Billed' },
-  'Closed':     { bg: 'rgba(15,23,42,0.07)',    text: '#475569', dot: '#64748B', label: 'Closed' },
+const CONFIG: Record<string, { bg: string; text: string; dot: string }> = {
+  'Received':   { bg: '#F3F4F6', text: '#374151', dot: '#9CA3AF' },
+  'Validated':  { bg: '#EEF2FF', text: '#4338CA', dot: '#818CF8' },
+  'Assigned':   { bg: '#EFF6FF', text: '#1D4ED8', dot: '#3B82F6' },
+  'In Review':  { bg: '#FFFBEB', text: '#B45309', dot: '#F59E0B' },
+  'QA Pending': { bg: '#FFF7ED', text: '#C2410C', dot: '#FB923C' },
+  'QA Passed':  { bg: '#F0FDF4', text: '#15803D', dot: '#22C55E' },
+  'Delivered':  { bg: '#ECFDF5', text: '#065F46', dot: '#10B981' },
+  'Billed':     { bg: '#F5F3FF', text: '#6D28D9', dot: '#A78BFA' },
+  'Closed':     { bg: '#F9FAFB', text: '#6B7280', dot: '#9CA3AF' },
+  // Billing statuses
+  'Unpaid':     { bg: '#FFF7ED', text: '#C2410C', dot: '#FB923C' },
+  'Paid':       { bg: '#F0FDF4', text: '#15803D', dot: '#22C55E' },
+  'Overdue':    { bg: '#FEF2F2', text: '#B91C1C', dot: '#EF4444' },
+  'Disputed':   { bg: '#FDF4FF', text: '#7E22CE', dot: '#C084FC' },
+  // Report statuses
+  'Pending':    { bg: '#F3F4F6', text: '#374151', dot: '#9CA3AF' },
+  'In Progress':{ bg: '#EFF6FF', text: '#1D4ED8', dot: '#3B82F6' },
+  'Completed':  { bg: '#ECFDF5', text: '#065F46', dot: '#10B981' },
 }
 
-const FALLBACK = { bg: 'rgba(148,163,184,0.12)', text: '#64748B', dot: '#94A3B8' }
+const FALLBACK = { bg: '#F3F4F6', text: '#374151', dot: '#9CA3AF' }
 
 export default function StatusBadge({ status }: { status: AnyStatus }) {
-  const c = CONFIG[status] ?? { ...FALLBACK, label: status }
+  const c = CONFIG[status] ?? FALLBACK
   return (
     <span style={{
       display: 'inline-flex',
       alignItems: 'center',
-      gap: '5px',
+      gap: 5,
       padding: '3px 9px',
-      borderRadius: '999px',
-      fontSize: '11px',
+      borderRadius: 999,
+      fontSize: 11.5,
       fontWeight: 600,
-      letterSpacing: '0.02em',
+      letterSpacing: '0.01em',
       background: c.bg,
       color: c.text,
       whiteSpace: 'nowrap',
     }}>
-      <span style={{ width: 5, height: 5, borderRadius: '50%', background: c.dot, display: 'inline-block', flexShrink: 0 }} />
-      {c.label}
+      <span style={{
+        width: 5, height: 5,
+        borderRadius: '50%',
+        background: c.dot,
+        display: 'inline-block',
+        flexShrink: 0,
+      }} />
+      {status}
     </span>
   )
 }

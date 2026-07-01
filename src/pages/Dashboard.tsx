@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { Plus, Search, SlidersHorizontal, AlertCircle, Clock, CheckCircle, ChevronRight } from 'lucide-react'
+import { Plus, Search, SlidersHorizontal, AlertCircle, Clock, CheckCircle, ChevronRight, TrendingUp } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import type { Case, CaseStatus } from '../types'
 import StatusBadge from '../components/StatusBadge'
 import { format, isPast, isWithinInterval, addDays } from 'date-fns'
+
+const NAVY = '#1E3A5F'
 
 const STATUSES: CaseStatus[] = [
   'Received','Validated','Assigned','In Review','QA Pending','QA Passed','Delivered','Billed','Closed'
@@ -54,18 +56,19 @@ export default function Dashboard() {
   const overdue = cases.filter(c => c.due_date && isPast(new Date(c.due_date)) && !['Delivered','Billed','Closed'].includes(c.status)).length
   const dueSoon = cases.filter(c => c.due_date && isWithinInterval(new Date(c.due_date), { start: new Date(), end: addDays(new Date(), 7) }) && !['Delivered','Billed','Closed'].includes(c.status)).length
   const active = cases.filter(c => !['Closed','Delivered','Billed'].includes(c.status)).length
+  const delivered = cases.filter(c => ['Delivered','Billed','Closed'].includes(c.status)).length
 
   return (
-    <div style={{ padding: '24px 28px' }}>
+    <div style={{ padding: '24px 28px', maxWidth: 1100 }}>
 
       {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 24 }}>
         <div>
-          <h1 style={{ fontSize: 20, fontWeight: 700, color: '#0F1E3C', margin: 0, letterSpacing: '-0.3px' }}>
+          <h1 style={{ fontSize: 20, fontWeight: 700, color: NAVY, margin: 0, letterSpacing: '-0.2px' }}>
             Case Pipeline
           </h1>
-          <p style={{ fontSize: 13, color: '#94A3B8', margin: '3px 0 0', fontWeight: 400 }}>
-            {cases.length} total · {active} active
+          <p style={{ fontSize: 13, color: '#6B7280', margin: '4px 0 0', fontWeight: 400 }}>
+            Psychiatric IME & File Review Cases
           </p>
         </div>
         <button className="btn-primary">
@@ -73,151 +76,179 @@ export default function Dashboard() {
         </button>
       </div>
 
-      {/* Stat Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 14, marginBottom: 24 }}>
+      {/* Stats */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14, marginBottom: 24 }}>
         {[
-          { label: 'Overdue', value: overdue, icon: AlertCircle, color: '#EF4444', bg: 'rgba(239,68,68,0.08)', bar: '#EF4444' },
-          { label: 'Due This Week', value: dueSoon, icon: Clock, color: '#F59E0B', bg: 'rgba(245,158,11,0.08)', bar: '#F59E0B' },
-          { label: 'Active Cases', value: active, icon: CheckCircle, color: '#00B48C', bg: 'rgba(0,180,140,0.08)', bar: '#00B48C' },
-        ].map(({ label, value, icon: Icon, color, bg, bar }) => (
+          { label: 'Overdue', value: overdue, icon: AlertCircle, iconColor: '#DC2626', bg: '#FEF2F2', borderTop: '#DC2626' },
+          { label: 'Due This Week', value: dueSoon, icon: Clock, iconColor: '#D97706', bg: '#FFFBEB', borderTop: '#F59E0B' },
+          { label: 'Active Cases', value: active, icon: TrendingUp, iconColor: NAVY, bg: '#EFF6FF', borderTop: NAVY },
+          { label: 'Completed', value: delivered, icon: CheckCircle, iconColor: '#059669', bg: '#ECFDF5', borderTop: '#10B981' },
+        ].map(({ label, value, icon: Icon, iconColor, bg, borderTop }) => (
           <div key={label} style={{
             background: 'white',
-            borderRadius: 16,
-            border: '1px solid rgba(0,0,0,0.06)',
-            padding: '16px 20px',
+            borderRadius: 10,
+            border: '1px solid #E5E7EB',
+            padding: '16px 18px',
+            boxShadow: '0 1px 2px rgba(0,0,0,0.04)',
             position: 'relative',
             overflow: 'hidden',
-            boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
           }}>
-            <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 3, background: bar, opacity: 0.7 }} />
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-              <div style={{ width: 40, height: 40, borderRadius: 12, background: bg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                <Icon size={18} style={{ color }} />
-              </div>
-              <div>
-                <div style={{ fontSize: 26, fontWeight: 800, color: '#0F1E3C', lineHeight: 1 }}>{value}</div>
-                <div style={{ fontSize: 12, color: '#94A3B8', marginTop: 3, fontWeight: 500 }}>{label}</div>
+            <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 3, background: borderTop }} />
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+              <span style={{ fontSize: 12, fontWeight: 600, color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{label}</span>
+              <div style={{ width: 30, height: 30, borderRadius: 7, background: bg, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Icon size={15} style={{ color: iconColor }} />
               </div>
             </div>
+            <div style={{ fontSize: 28, fontWeight: 800, color: NAVY, lineHeight: 1 }}>{value}</div>
           </div>
         ))}
       </div>
 
       {/* Filters */}
-      <div style={{ display: 'flex', gap: 10, marginBottom: 20 }}>
-        <div style={{ position: 'relative', flex: 1, maxWidth: 320 }}>
-          <Search size={14} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
+      <div style={{ display: 'flex', gap: 10, marginBottom: 16, alignItems: 'center' }}>
+        <div style={{ position: 'relative', flex: 1, maxWidth: 300 }}>
+          <Search size={13} style={{ position: 'absolute', left: 11, top: '50%', transform: 'translateY(-50%)', color: '#9CA3AF' }} />
           <input
             type="text"
             placeholder="Search claimant or case #..."
             value={search}
             onChange={e => setSearch(e.target.value)}
             className="input-base"
-            style={{ paddingLeft: 36, width: '100%' }}
+            style={{ paddingLeft: 33, width: '100%' }}
           />
         </div>
         <div style={{ position: 'relative' }}>
-          <SlidersHorizontal size={14} style={{ position: 'absolute', left: 11, top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
+          <SlidersHorizontal size={13} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: '#9CA3AF' }} />
           <select
             value={filterStatus}
             onChange={e => setFilterStatus(e.target.value as CaseStatus | 'All')}
             className="input-base"
-            style={{ paddingLeft: 32, paddingRight: 12, appearance: 'none', cursor: 'pointer', minWidth: 160 }}
+            style={{ paddingLeft: 30, paddingRight: 12, appearance: 'none', cursor: 'pointer', minWidth: 155 }}
           >
             <option value="All">All Statuses</option>
             {STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
           </select>
         </div>
-      </div>
-
-      {/* Section label */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-        <span style={{ fontSize: 11, fontWeight: 700, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-          {filtered.length} {filtered.length === 1 ? 'Case' : 'Cases'}
+        <span style={{ fontSize: 12, color: '#9CA3AF', marginLeft: 4 }}>
+          {filtered.length} {filtered.length === 1 ? 'case' : 'cases'}
         </span>
       </div>
 
-      {/* Case List */}
+      {/* Column headers */}
+      <div style={{
+        display: 'grid',
+        gridTemplateColumns: '1fr 120px 150px 100px 80px',
+        padding: '6px 16px',
+        marginBottom: 4,
+        fontSize: 11,
+        fontWeight: 700,
+        color: '#9CA3AF',
+        textTransform: 'uppercase',
+        letterSpacing: '0.06em',
+      }}>
+        <span>Claimant</span>
+        <span>Claim #</span>
+        <span>Insurance</span>
+        <span>Status</span>
+        <span style={{ textAlign: 'right' }}>Due</span>
+      </div>
+
+      {/* Cases */}
       {loading ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {[1,2,3].map(i => (
-            <div key={i} style={{ height: 76, borderRadius: 16, background: 'white', border: '1px solid rgba(0,0,0,0.06)', animation: 'pulse 1.5s ease-in-out infinite' }} />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {[1,2,3,4].map(i => (
+            <div key={i} className="skeleton" style={{ height: 64, borderRadius: 10 }} />
           ))}
         </div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           {filtered.map(c => {
             const urgency = getUrgency(c.due_date, c.status)
-            const urgencyColor = urgency === 'red' ? '#EF4444' : urgency === 'yellow' ? '#F59E0B' : '#10B981'
+            const leftColor = urgency === 'red' ? '#DC2626' : urgency === 'yellow' ? '#F59E0B' : urgency === 'green' ? '#10B981' : '#E5E7EB'
             return (
               <Link
                 key={c.id}
                 to={`/cases/${c.id}`}
                 style={{
-                  display: 'block',
+                  display: 'grid',
+                  gridTemplateColumns: '1fr 120px 150px 100px 80px',
+                  alignItems: 'center',
                   background: 'white',
-                  borderRadius: 14,
-                  border: '1px solid rgba(0,0,0,0.06)',
-                  padding: '14px 18px',
+                  borderRadius: 10,
+                  border: '1px solid #E5E7EB',
+                  borderLeft: `3px solid ${leftColor}`,
+                  padding: '13px 16px',
                   textDecoration: 'none',
-                  boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-                  transition: 'box-shadow 0.2s ease, transform 0.2s ease',
-                  borderLeft: urgency ? `3px solid ${urgencyColor}` : '3px solid transparent',
-                  position: 'relative',
-                  overflow: 'hidden',
+                  boxShadow: '0 1px 2px rgba(0,0,0,0.04)',
+                  transition: 'box-shadow 0.15s, transform 0.15s',
+                  cursor: 'pointer',
                 }}
                 onMouseEnter={e => {
-                  (e.currentTarget as HTMLElement).style.boxShadow = '0 4px 16px rgba(0,0,0,0.08)'
-                  ;(e.currentTarget as HTMLElement).style.transform = 'translateY(-1px)'
+                  const el = e.currentTarget as HTMLElement
+                  el.style.boxShadow = '0 4px 12px rgba(30,58,95,0.1)'
+                  el.style.transform = 'translateY(-1px)'
                 }}
                 onMouseLeave={e => {
-                  (e.currentTarget as HTMLElement).style.boxShadow = '0 1px 3px rgba(0,0,0,0.04)'
-                  ;(e.currentTarget as HTMLElement).style.transform = 'translateY(0)'
+                  const el = e.currentTarget as HTMLElement
+                  el.style.boxShadow = '0 1px 2px rgba(0,0,0,0.04)'
+                  el.style.transform = 'translateY(0)'
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 5 }}>
-                      {/* Avatar */}
-                      <div style={{
-                        width: 32, height: 32, borderRadius: 10, flexShrink: 0,
-                        background: 'linear-gradient(135deg, #0F1E3C, #1B2A4A)',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        fontSize: 11, fontWeight: 700, color: 'white', letterSpacing: '0.5px'
-                      }}>
-                        {c.claimant_name.split(' ').map(n => n[0]).join('').slice(0,2).toUpperCase()}
-                      </div>
-                      <span style={{ fontWeight: 600, fontSize: 14, color: '#0F1E3C' }}>{c.claimant_name}</span>
-                      <StatusBadge status={c.status} />
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 16, paddingLeft: 42 }}>
-                      <span style={{ fontSize: 12, color: '#64748B', fontFamily: 'monospace', fontWeight: 500 }}>{c.claim_number ?? '—'}</span>
-                      {c.insurance_carrier && <span style={{ fontSize: 12, color: '#94A3B8' }}>{c.insurance_carrier}</span>}
-                      {c.attorney && <span style={{ fontSize: 12, color: '#94A3B8' }}>{c.attorney}</span>}
-                    </div>
+                {/* Claimant */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                  <div style={{
+                    width: 30, height: 30, borderRadius: 7, flexShrink: 0,
+                    background: NAVY,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    fontSize: 10.5, fontWeight: 700, color: 'white', letterSpacing: '0.5px',
+                  }}>
+                    {c.claimant_name.split(' ').map(n => n[0]).join('').slice(0,2).toUpperCase()}
                   </div>
-                  <div style={{ textAlign: 'right', flexShrink: 0, marginLeft: 16, display: 'flex', alignItems: 'center', gap: 14 }}>
-                    {c.due_date && (
-                      <div>
-                        <div style={{
-                          fontSize: 12, fontWeight: 600,
-                          color: urgency === 'red' ? '#EF4444' : '#475569'
-                        }}>
-                          Due {format(new Date(c.due_date), 'MMM d')}
-                        </div>
-                        <div style={{ fontSize: 11, color: '#94A3B8', marginTop: 2 }}>
-                          Rcvd {c.date_received ? format(new Date(c.date_received), 'MMM d') : '—'}
-                        </div>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 13.5, fontWeight: 600, color: '#0A0A0A', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {c.claimant_name}
+                    </div>
+                    {c.attorney && (
+                      <div style={{ fontSize: 11.5, color: '#9CA3AF', marginTop: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {c.attorney}
                       </div>
                     )}
-                    <ChevronRight size={15} style={{ color: '#CBD5E1' }} />
                   </div>
+                </div>
+
+                {/* Claim # */}
+                <div style={{ fontSize: 12, color: '#374151', fontFamily: 'monospace', fontWeight: 500 }}>
+                  {c.claim_number ?? '—'}
+                </div>
+
+                {/* Insurance */}
+                <div style={{ fontSize: 12.5, color: '#4B5563', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  {c.insurance_carrier ?? '—'}
+                </div>
+
+                {/* Status */}
+                <div>
+                  <StatusBadge status={c.status} />
+                </div>
+
+                {/* Due date */}
+                <div style={{ textAlign: 'right', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 6 }}>
+                  {c.due_date && (
+                    <span style={{
+                      fontSize: 12, fontWeight: 600,
+                      color: urgency === 'red' ? '#DC2626' : '#374151',
+                    }}>
+                      {format(new Date(c.due_date), 'MMM d')}
+                    </span>
+                  )}
+                  <ChevronRight size={13} style={{ color: '#D1D5DB', flexShrink: 0 }} />
                 </div>
               </Link>
             )
           })}
           {filtered.length === 0 && (
-            <div style={{ textAlign: 'center', padding: '48px 0', color: '#94A3B8', fontSize: 14 }}>
+            <div style={{ textAlign: 'center', padding: '56px 0', color: '#9CA3AF', fontSize: 14 }}>
               No cases match your filters
             </div>
           )}

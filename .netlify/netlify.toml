@@ -10,7 +10,6 @@ redirects = []
 publish = "/Users/randyobi/.openclaw/workspace/peusa-dashboard/dist"
 publishOrigin = "ui"
 commandOrigin = "ui"
-base = "/Users/randyobi/.openclaw/workspace/peusa-dashboard"
 command = "npm run build"
 
 [build.environment]

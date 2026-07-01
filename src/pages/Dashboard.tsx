@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { Plus, Search, Filter, AlertCircle, Clock, CheckCircle } from 'lucide-react'
+import { Plus, Search, SlidersHorizontal, AlertCircle, Clock, CheckCircle, ChevronRight } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import type { Case, CaseStatus } from '../types'
 import StatusBadge from '../components/StatusBadge'
@@ -10,7 +10,6 @@ const STATUSES: CaseStatus[] = [
   'Received','Validated','Assigned','In Review','QA Pending','QA Passed','Delivered','Billed','Closed'
 ]
 
-// Sample seed data for when Supabase isn't connected
 const SEED_CASES: Case[] = [
   { id:'1', claimant_name:'James Martinez', claimant_dob:'1978-03-15', claim_number:'CA-2026-001', attorney:'Smith & Associates', insurance_carrier:'State Fund', employer:'Metro Construction', date_received:'2026-06-01', due_date:'2026-07-01', assigned_provider:'Dr. Obi', status:'In Review', notes:'Complex orthopedic case with psychiatric overlay', created_at:'2026-06-01T10:00:00Z', updated_at:'2026-06-15T14:00:00Z' },
   { id:'2', claimant_name:'Linda Chen', claimant_dob:'1985-07-22', claim_number:'CA-2026-002', attorney:'Rodriguez Law', insurance_carrier:'Zenith Insurance', employer:'Bay Area Hospital', date_received:'2026-06-05', due_date:'2026-06-30', assigned_provider:'Dr. Obi', status:'QA Pending', notes:'PTSD following workplace incident', created_at:'2026-06-05T09:00:00Z', updated_at:'2026-06-20T11:00:00Z' },
@@ -19,12 +18,12 @@ const SEED_CASES: Case[] = [
   { id:'5', claimant_name:'David Kim', claimant_dob:'1972-09-30', claim_number:'CA-2026-004', attorney:'Park Law Group', insurance_carrier:'Applied Underwriters', employer:'Samsung Electronics', date_received:'2026-06-15', due_date:'2026-07-15', assigned_provider:'Dr. Obi', status:'Received', notes:'New case — records pending', created_at:'2026-06-15T14:00:00Z', updated_at:'2026-06-15T14:00:00Z' },
 ]
 
-function urgencyClass(dueDate: string | null, status: CaseStatus): string {
-  if (!dueDate || status === 'Delivered' || status === 'Closed' || status === 'Billed') return ''
+function getUrgency(dueDate: string | null, status: CaseStatus) {
+  if (!dueDate || ['Delivered','Closed','Billed'].includes(status)) return null
   const due = new Date(dueDate)
-  if (isPast(due)) return 'border-l-4 border-red-500'
-  if (isWithinInterval(due, { start: new Date(), end: addDays(new Date(), 7) })) return 'border-l-4 border-yellow-400'
-  return 'border-l-4 border-green-400'
+  if (isPast(due)) return 'red'
+  if (isWithinInterval(due, { start: new Date(), end: addDays(new Date(), 7) })) return 'yellow'
+  return 'green'
 }
 
 export default function Dashboard() {
@@ -37,14 +36,9 @@ export default function Dashboard() {
     async function load() {
       try {
         const { data, error } = await supabase.from('cases').select('*').order('due_date')
-        if (error || !data?.length) {
-          setCases(SEED_CASES)
-        } else {
-          setCases(data as Case[])
-        }
-      } catch {
-        setCases(SEED_CASES)
-      }
+        if (error || !data?.length) setCases(SEED_CASES)
+        else setCases(data as Case[])
+      } catch { setCases(SEED_CASES) }
       setLoading(false)
     }
     load()
@@ -57,79 +51,78 @@ export default function Dashboard() {
     return matchSearch && matchStatus
   })
 
-  // Stats
   const overdue = cases.filter(c => c.due_date && isPast(new Date(c.due_date)) && !['Delivered','Billed','Closed'].includes(c.status)).length
   const dueSoon = cases.filter(c => c.due_date && isWithinInterval(new Date(c.due_date), { start: new Date(), end: addDays(new Date(), 7) }) && !['Delivered','Billed','Closed'].includes(c.status)).length
   const active = cases.filter(c => !['Closed','Delivered','Billed'].includes(c.status)).length
 
   return (
-    <div className="p-6">
+    <div style={{ padding: '24px 28px' }}>
+
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Case Pipeline</h1>
-          <p className="text-gray-500 text-sm mt-1">{cases.length} total cases</p>
+          <h1 style={{ fontSize: 20, fontWeight: 700, color: '#0F1E3C', margin: 0, letterSpacing: '-0.3px' }}>
+            Case Pipeline
+          </h1>
+          <p style={{ fontSize: 13, color: '#94A3B8', margin: '3px 0 0', fontWeight: 400 }}>
+            {cases.length} total · {active} active
+          </p>
         </div>
-        <button className="flex items-center gap-2 px-4 py-2 text-white rounded-lg text-sm font-medium" style={{ background: '#1B2A4A' }}>
-          <Plus size={16} /> New Case
+        <button className="btn-primary">
+          <Plus size={14} /> New Case
         </button>
       </div>
 
-      {/* Stats */}
-      <div className="grid grid-cols-3 gap-4 mb-6">
-        <div className="bg-white rounded-xl p-4 border border-gray-100">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-red-50 flex items-center justify-center">
-              <AlertCircle size={18} className="text-red-500" />
-            </div>
-            <div>
-              <div className="text-2xl font-bold text-gray-900">{overdue}</div>
-              <div className="text-xs text-gray-500">Overdue</div>
-            </div>
-          </div>
-        </div>
-        <div className="bg-white rounded-xl p-4 border border-gray-100">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-yellow-50 flex items-center justify-center">
-              <Clock size={18} className="text-yellow-500" />
-            </div>
-            <div>
-              <div className="text-2xl font-bold text-gray-900">{dueSoon}</div>
-              <div className="text-xs text-gray-500">Due This Week</div>
-            </div>
-          </div>
-        </div>
-        <div className="bg-white rounded-xl p-4 border border-gray-100">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-teal-50 flex items-center justify-center">
-              <CheckCircle size={18} style={{ color: '#00B48C' }} />
-            </div>
-            <div>
-              <div className="text-2xl font-bold text-gray-900">{active}</div>
-              <div className="text-xs text-gray-500">Active Cases</div>
+      {/* Stat Cards */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 14, marginBottom: 24 }}>
+        {[
+          { label: 'Overdue', value: overdue, icon: AlertCircle, color: '#EF4444', bg: 'rgba(239,68,68,0.08)', bar: '#EF4444' },
+          { label: 'Due This Week', value: dueSoon, icon: Clock, color: '#F59E0B', bg: 'rgba(245,158,11,0.08)', bar: '#F59E0B' },
+          { label: 'Active Cases', value: active, icon: CheckCircle, color: '#00B48C', bg: 'rgba(0,180,140,0.08)', bar: '#00B48C' },
+        ].map(({ label, value, icon: Icon, color, bg, bar }) => (
+          <div key={label} style={{
+            background: 'white',
+            borderRadius: 16,
+            border: '1px solid rgba(0,0,0,0.06)',
+            padding: '16px 20px',
+            position: 'relative',
+            overflow: 'hidden',
+            boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+          }}>
+            <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 3, background: bar, opacity: 0.7 }} />
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+              <div style={{ width: 40, height: 40, borderRadius: 12, background: bg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <Icon size={18} style={{ color }} />
+              </div>
+              <div>
+                <div style={{ fontSize: 26, fontWeight: 800, color: '#0F1E3C', lineHeight: 1 }}>{value}</div>
+                <div style={{ fontSize: 12, color: '#94A3B8', marginTop: 3, fontWeight: 500 }}>{label}</div>
+              </div>
             </div>
           </div>
-        </div>
+        ))}
       </div>
 
       {/* Filters */}
-      <div className="flex gap-3 mb-6">
-        <div className="relative flex-1 max-w-sm">
-          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+      <div style={{ display: 'flex', gap: 10, marginBottom: 20 }}>
+        <div style={{ position: 'relative', flex: 1, maxWidth: 320 }}>
+          <Search size={14} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
           <input
             type="text"
             placeholder="Search claimant or case #..."
             value={search}
             onChange={e => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 bg-white border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-400"
+            className="input-base"
+            style={{ paddingLeft: 36, width: '100%' }}
           />
         </div>
-        <div className="relative">
-          <Filter size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+        <div style={{ position: 'relative' }}>
+          <SlidersHorizontal size={14} style={{ position: 'absolute', left: 11, top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
           <select
             value={filterStatus}
             onChange={e => setFilterStatus(e.target.value as CaseStatus | 'All')}
-            className="pl-9 pr-4 py-2 bg-white border border-gray-200 rounded-lg text-sm focus:outline-none appearance-none cursor-pointer"
+            className="input-base"
+            style={{ paddingLeft: 32, paddingRight: 12, appearance: 'none', cursor: 'pointer', minWidth: 160 }}
           >
             <option value="All">All Statuses</option>
             {STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
@@ -137,44 +130,96 @@ export default function Dashboard() {
         </div>
       </div>
 
+      {/* Section label */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+        <span style={{ fontSize: 11, fontWeight: 700, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+          {filtered.length} {filtered.length === 1 ? 'Case' : 'Cases'}
+        </span>
+      </div>
+
       {/* Case List */}
       {loading ? (
-        <div className="text-center py-12 text-gray-400">Loading cases...</div>
-      ) : (
-        <div className="space-y-3">
-          {filtered.map(c => (
-            <Link
-              key={c.id}
-              to={`/cases/${c.id}`}
-              className={`block bg-white rounded-xl p-4 border border-gray-100 hover:shadow-md transition-shadow ${urgencyClass(c.due_date, c.status)}`}
-            >
-              <div className="flex items-start justify-between">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-3 mb-1">
-                    <span className="font-semibold text-gray-900">{c.claimant_name}</span>
-                    <StatusBadge status={c.status} />
-                  </div>
-                  <div className="flex items-center gap-4 text-sm text-gray-500">
-                    <span>{c.claim_number ?? '—'}</span>
-                    {c.insurance_carrier && <span>{c.insurance_carrier}</span>}
-                    {c.assigned_provider && <span>→ {c.assigned_provider}</span>}
-                  </div>
-                </div>
-                <div className="text-right ml-4 flex-shrink-0">
-                  {c.due_date && (
-                    <div className={`text-sm font-medium ${c.due_date && isPast(new Date(c.due_date)) && !['Delivered','Billed','Closed'].includes(c.status) ? 'text-red-600' : 'text-gray-600'}`}>
-                      Due {format(new Date(c.due_date), 'MMM d')}
-                    </div>
-                  )}
-                  <div className="text-xs text-gray-400 mt-0.5">
-                    Received {c.date_received ? format(new Date(c.date_received), 'MMM d') : '—'}
-                  </div>
-                </div>
-              </div>
-            </Link>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {[1,2,3].map(i => (
+            <div key={i} style={{ height: 76, borderRadius: 16, background: 'white', border: '1px solid rgba(0,0,0,0.06)', animation: 'pulse 1.5s ease-in-out infinite' }} />
           ))}
+        </div>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {filtered.map(c => {
+            const urgency = getUrgency(c.due_date, c.status)
+            const urgencyColor = urgency === 'red' ? '#EF4444' : urgency === 'yellow' ? '#F59E0B' : '#10B981'
+            return (
+              <Link
+                key={c.id}
+                to={`/cases/${c.id}`}
+                style={{
+                  display: 'block',
+                  background: 'white',
+                  borderRadius: 14,
+                  border: '1px solid rgba(0,0,0,0.06)',
+                  padding: '14px 18px',
+                  textDecoration: 'none',
+                  boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+                  transition: 'box-shadow 0.2s ease, transform 0.2s ease',
+                  borderLeft: urgency ? `3px solid ${urgencyColor}` : '3px solid transparent',
+                  position: 'relative',
+                  overflow: 'hidden',
+                }}
+                onMouseEnter={e => {
+                  (e.currentTarget as HTMLElement).style.boxShadow = '0 4px 16px rgba(0,0,0,0.08)'
+                  ;(e.currentTarget as HTMLElement).style.transform = 'translateY(-1px)'
+                }}
+                onMouseLeave={e => {
+                  (e.currentTarget as HTMLElement).style.boxShadow = '0 1px 3px rgba(0,0,0,0.04)'
+                  ;(e.currentTarget as HTMLElement).style.transform = 'translateY(0)'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 5 }}>
+                      {/* Avatar */}
+                      <div style={{
+                        width: 32, height: 32, borderRadius: 10, flexShrink: 0,
+                        background: 'linear-gradient(135deg, #0F1E3C, #1B2A4A)',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        fontSize: 11, fontWeight: 700, color: 'white', letterSpacing: '0.5px'
+                      }}>
+                        {c.claimant_name.split(' ').map(n => n[0]).join('').slice(0,2).toUpperCase()}
+                      </div>
+                      <span style={{ fontWeight: 600, fontSize: 14, color: '#0F1E3C' }}>{c.claimant_name}</span>
+                      <StatusBadge status={c.status} />
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 16, paddingLeft: 42 }}>
+                      <span style={{ fontSize: 12, color: '#64748B', fontFamily: 'monospace', fontWeight: 500 }}>{c.claim_number ?? '—'}</span>
+                      {c.insurance_carrier && <span style={{ fontSize: 12, color: '#94A3B8' }}>{c.insurance_carrier}</span>}
+                      {c.attorney && <span style={{ fontSize: 12, color: '#94A3B8' }}>{c.attorney}</span>}
+                    </div>
+                  </div>
+                  <div style={{ textAlign: 'right', flexShrink: 0, marginLeft: 16, display: 'flex', alignItems: 'center', gap: 14 }}>
+                    {c.due_date && (
+                      <div>
+                        <div style={{
+                          fontSize: 12, fontWeight: 600,
+                          color: urgency === 'red' ? '#EF4444' : '#475569'
+                        }}>
+                          Due {format(new Date(c.due_date), 'MMM d')}
+                        </div>
+                        <div style={{ fontSize: 11, color: '#94A3B8', marginTop: 2 }}>
+                          Rcvd {c.date_received ? format(new Date(c.date_received), 'MMM d') : '—'}
+                        </div>
+                      </div>
+                    )}
+                    <ChevronRight size={15} style={{ color: '#CBD5E1' }} />
+                  </div>
+                </div>
+              </Link>
+            )
+          })}
           {filtered.length === 0 && (
-            <div className="text-center py-12 text-gray-400">No cases match your filters</div>
+            <div style={{ textAlign: 'center', padding: '48px 0', color: '#94A3B8', fontSize: 14 }}>
+              No cases match your filters
+            </div>
           )}
         </div>
       )}
